@@ -2,7 +2,7 @@ package ma.emsi.moughit.tp4webmoughit.llm;
 
 import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
-import dev.langchain4j.model.chat.ChatLanguageModel;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.service.AiServices;
@@ -27,8 +27,11 @@ public class LlmClient implements Serializable {
     @PostConstruct
     public void init() {
         String geminiKey = System.getenv("GEMINI_KEY");
-        ChatLanguageModel model = GoogleAiGeminiChatModel.builder()
-                .modelName("gemini-1.5-flash")
+        if (geminiKey == null || geminiKey.isBlank()) {
+            throw new IllegalStateException("The GEMINI_KEY environment variable is not set. Please set it to your Gemini API key.");
+        }
+        ChatModel model = GoogleAiGeminiChatModel.builder()
+                .modelName("gemini-2.5-flash")
                 .apiKey(geminiKey)
                 .build();
 
@@ -37,7 +40,7 @@ public class LlmClient implements Serializable {
         ContentRetriever contentRetriever = ragService.createRetriever();
 
         this.assistant = AiServices.builder(Assistant.class)
-                .chatLanguageModel(model)
+                .chatModel(model)
                 .chatMemory(chatMemory)
                 .contentRetriever(contentRetriever)
                 .build();
