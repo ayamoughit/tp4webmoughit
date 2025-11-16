@@ -34,9 +34,17 @@ public class RagService {
 
     @PostConstruct
     public void init() {
-        String realPath = FacesContext.getCurrentInstance().getExternalContext().getRealPath("/");
-        documentsPath = Paths.get(realPath, "resources", "rag_documents");
         try {
+            // The real path to the 'rag_documents' directory inside the deployed WAR file
+            String webInfPath = FacesContext.getCurrentInstance().getExternalContext().getRealPath("/WEB-INF");
+            documentsPath = Paths.get(webInfPath, "classes", "rag_documents");
+
+            if (!Files.exists(documentsPath)) {
+                // Fallback for development environment if the above path doesn't exist
+                Path projectRoot = Paths.get(System.getProperty("user.dir"));
+                documentsPath = projectRoot.resolve("src/main/resources/rag_documents");
+            }
+
             if (!Files.exists(documentsPath)) {
                 Files.createDirectories(documentsPath);
             }
@@ -50,6 +58,8 @@ public class RagService {
         try {
             List<Document> documents = FileSystemDocumentLoader.loadDocuments(documentsPath, new ApachePdfBoxDocumentParser());
             if (documents.isEmpty()) {
+                // Log or handle the case where no documents are found
+                System.out.println("No documents found in: " + documentsPath);
                 return;
             }
             // Clear the existing embeddings
@@ -63,7 +73,8 @@ public class RagService {
                     .build();
             ingestor.ingest(documents);
         } catch (UncheckedIOException e) {
-            // Ignore if the directory does not exist or other IO errors
+            // Re-throw the exception to make sure the error is visible
+            throw new RuntimeException("Failed to load documents from: " + documentsPath, e);
         }
     }
 
